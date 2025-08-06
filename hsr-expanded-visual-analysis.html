@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HSR CSV Analyzer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    canvas { max-width: 100%; margin-bottom: 10px; }
+    h2 { margin-top: 40px; }
+    table { border-collapse: collapse; margin-bottom: 40px; }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #eee;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Honkai: Star Rail CSV Analyzer</h1>
+
+  <p>Select your HSR character CSV to generate trait breakdowns.</p>
+  <input type="file" id="csvInput" accept=".csv"><br>
+
+  <div id="charts"></div>
+
+  <script>
+    // 🆕 Expanded with new columns
+    const categories = ['Path', 'Type', 'Region', 'Trace1', 'Trace2', 'Echo of War', 'Rarity'];
+    let characters = [];
+
+    document.getElementById('csvInput').addEventListener('change', function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const lines = e.target.result.split('\n').map(l => l.trim()).filter(l => l);
+        const headers = lines[0].split(',').map(h => h.trim());
+
+        characters = lines.slice(1).map(line => {
+          const values = line.split(',');
+          return Object.fromEntries(headers.map((h, i) => [h, values[i]?.trim() || '']));
+        });
+
+        generateCharts();
+      };
+      reader.readAsText(file);
+    });
+
+    function generateCharts() {
+      const chartsDiv = document.getElementById('charts');
+      chartsDiv.innerHTML = '';
+
+      categories.forEach(category => {
+        const counts = {};
+        characters.forEach(char => {
+          const value = char[category];
+          counts[value] = (counts[value] || 0) + 1;
+        });
+
+        const labels = Object.keys(counts);
+        const data = labels.map(label => counts[label]);
+
+        // Create canvas and chart
+        const canvas = document.createElement('canvas');
+        canvas.id = `chart-${category}`;
+        chartsDiv.appendChild(document.createElement('h2')).textContent = category;
+        chartsDiv.appendChild(canvas);
+
+        new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Number of Characters with ${category}`,
+              data,
+              backgroundColor: 'rgba(75, 192, 192, 0.5)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              tooltip: { enabled: true },
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 0 }
+              }
+            }
+          }
+        });
+
+        // Create summary table
+        const table = document.createElement('table');
+        const headerRow = table.insertRow();
+        headerRow.innerHTML = '<th>Trait</th><th>Count</th>';
+
+        labels.forEach(label => {
+          const row = table.insertRow();
+          row.insertCell().textContent = label;
+          row.insertCell().textContent = counts[label];
+        });
+
+        chartsDiv.appendChild(table);
+      });
+    }
+  </script>
+
+</body>
+</html>

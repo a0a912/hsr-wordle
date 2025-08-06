@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HSR Wordle Solver (Match + Exclude)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    label { margin-right: 10px; }
+    .filter-section { margin-bottom: 20px; }
+    .category { margin-bottom: 10px; }
+    .checkboxes { display: flex; flex-wrap: wrap; gap: 10px; }
+    .checkboxes label { white-space: nowrap; font-size: 0.9em; }
+    h3 { margin-top: 30px; }
+    .column { display: inline-block; vertical-align: top; width: 45%; margin-right: 5%; }
+  </style>
+</head>
+<body>
+
+  <h1>Honkai: Star Rail Wordle Solver</h1>
+
+  <div class="filter-section">
+    <label>CSV File:</label>
+    <input type="file" id="csvInput" accept=".csv">
+  </div>
+
+  <div id="filters">
+    <div class="column" id="includeFilters">
+      <h3>✅ Must Match</h3>
+    </div>
+    <div class="column" id="excludeFilters">
+      <h3>❌ Must Not Match</h3>
+    </div>
+  </div>
+
+  <button onclick="filterCharacters()">Filter</button>
+  <button onclick="clearFilters()">Clear</button>
+
+
+  <div id="results"></div>
+
+  <script>
+    let characters = [];
+    const categories = ['Path', 'Type', 'Region', 'Trace1', 'Trace2', 'Echo of War', 'Rarity'];
+
+
+    document.getElementById('csvInput').addEventListener('change', function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const lines = e.target.result.split('\n').map(l => l.trim()).filter(l => l);
+        const headers = lines[0].split(',').map(h => h.trim());
+
+        characters = lines.slice(1).map(line => {
+          const values = line.split(',');
+          return Object.fromEntries(headers.map((h, i) => [h, values[i]?.trim() || '']));
+        });
+
+        generateFilters();
+        alert(`Loaded ${characters.length} characters!`);
+      };
+      reader.readAsText(file);
+    });
+
+    function generateFilters() {
+      const includeDiv = document.getElementById('includeFilters');
+      const excludeDiv = document.getElementById('excludeFilters');
+      includeDiv.innerHTML = '<h3>✅ Must Match</h3>';
+      excludeDiv.innerHTML = '<h3>❌ Must Not Match</h3>';
+
+      categories.forEach(category => {
+        const values = [...new Set(characters.map(c => c[category]))].sort();
+
+        // Include
+        const includeSection = document.createElement('div');
+        includeSection.className = 'category';
+        includeSection.innerHTML = `<strong>${category}:</strong><div class="checkboxes"></div>`;
+        values.forEach(val => {
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = val;
+          checkbox.dataset.category = category;
+          checkbox.dataset.mode = 'include';
+          label.appendChild(checkbox);
+          label.append(` ${val}`);
+          includeSection.querySelector('.checkboxes').appendChild(label);
+        });
+        includeDiv.appendChild(includeSection);
+
+        // Exclude
+        const excludeSection = document.createElement('div');
+        excludeSection.className = 'category';
+        excludeSection.innerHTML = `<strong>${category}:</strong><div class="checkboxes"></div>`;
+        values.forEach(val => {
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = val;
+          checkbox.dataset.category = category;
+          checkbox.dataset.mode = 'exclude';
+          label.appendChild(checkbox);
+          label.append(` ${val}`);
+          excludeSection.querySelector('.checkboxes').appendChild(label);
+        });
+        excludeDiv.appendChild(excludeSection);
+      });
+    }
+
+    function filterCharacters() {
+      const include = {};
+const exclude = {};
+categories.forEach(cat => {
+  include[cat] = new Set();
+  exclude[cat] = new Set();
+});
+
+
+      document.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+        const cat = cb.dataset.category;
+        const mode = cb.dataset.mode;
+        if (mode === 'include') include[cat].add(cb.value);
+        else if (mode === 'exclude') exclude[cat].add(cb.value);
+      });
+
+      const results = characters.filter(char => {
+        // Match required values (if any)
+        for (const cat of categories) {
+          if (include[cat].size > 0 && !include[cat].has(char[cat])) return false;
+          if (exclude[cat].has(char[cat])) return false;
+        }
+        return true;
+      });
+
+      const resultsDiv = document.getElementById('results');
+      if (results.length === 0) {
+        resultsDiv.innerHTML = `<p>No matching characters found.</p>`;
+      } else {
+        resultsDiv.innerHTML = `<h3>Matches (${results.length}):</h3><ul>${results.map(c => `<li>${c.Name}</li>`).join('')}</ul>`;
+      }
+    }
+
+    function clearFilters() {
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.checked = false;
+  });
+  document.getElementById('results').innerHTML = '';
+}
+
+  </script>
+
+</body>
+</html>

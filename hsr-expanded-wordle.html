@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HSR Wordle (Dropdown Edition)</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    select, button { padding: 8px 12px; font-size: 16px; }
+    .guess { margin: 10px 0; display: flex; gap: 10px; }
+    .tile {
+      border: 1px solid #ccc;
+      padding: 6px 10px;
+      min-width: 100px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .green { background-color: #b6e7a7; }
+    .yellow { background-color: #fff9a1; }
+    .gray { background-color: #eee; }
+    .red { background-color: #f8c4c4; }
+    #guesses { margin-top: 20px; }
+    #status { margin-top: 20px; font-weight: bold; }
+    #playAgain { display: none; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <h1>Honkai: Star Rail Wordle (Dropdown Version)</h1>
+  <p>Upload your HSR character CSV to start the game.</p>
+  <input type="file" id="csvInput" accept=".csv"><br><br>
+
+  <div id="game" style="display:none;">
+    <p>Select a character to guess:</p>
+    <select id="guessDropdown"></select>
+    <button onclick="submitGuess()">Submit</button>
+
+    <div id="guesses"></div>
+    <div id="status"></div>
+    <button id="playAgain" onclick="startNewGame()">🔁 Play Again</button>
+  </div>
+
+<script>
+  let characters = [];
+  let answer = null;
+  let maxGuesses = 5;
+  let currentGuesses = 0;
+
+  // Now includes all 7 traits
+  const traitFields = ['Path', 'Type', 'Region', 'Trace1', 'Trace2', 'Echo of War', 'Rarity'];
+
+  document.getElementById('csvInput').addEventListener('change', function (event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        characters = results.data;
+        document.getElementById('game').style.display = 'block';
+        startNewGame();
+      }
+    });
+  });
+
+  function startNewGame() {
+    answer = characters[Math.floor(Math.random() * characters.length)];
+    console.log("Answer:", answer);  // For testing only
+
+    populateDropdown();
+    document.getElementById('guesses').innerHTML = '';
+    document.getElementById('status').textContent = '';
+    document.getElementById('guessDropdown').disabled = false;
+    document.getElementById('playAgain').style.display = 'none';
+    currentGuesses = 0;
+  }
+
+  function populateDropdown() {
+    const dropdown = document.getElementById('guessDropdown');
+    dropdown.innerHTML = '';
+    characters.forEach(c => {
+      const option = document.createElement('option');
+      option.value = c.Name;
+      option.textContent = c.Name;
+      dropdown.appendChild(option);
+    });
+  }
+
+  function submitGuess() {
+    const guessName = document.getElementById('guessDropdown').value;
+    const guess = characters.find(c => c.Name === guessName);
+    if (!guess) return;
+
+    const guessRow = document.createElement('div');
+    guessRow.className = 'guess';
+
+    // Name tile
+    const nameTile = document.createElement('div');
+    nameTile.className = 'tile';
+    nameTile.textContent = guess.Name;
+    nameTile.classList.add(guess.Name === answer.Name ? 'green' : 'red');
+    guessRow.appendChild(nameTile);
+
+    // Trait tiles
+    traitFields.forEach(trait => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.textContent = guess[trait];
+
+      if (guess[trait] === answer[trait]) {
+        tile.classList.add('green');
+      } else if (Object.values(answer).includes(guess[trait])) {
+        tile.classList.add('yellow');
+      } else {
+        tile.classList.add('gray');
+      }
+
+      guessRow.appendChild(tile);
+    });
+
+    document.getElementById('guesses').appendChild(guessRow);
+    currentGuesses++;
+
+    if (guess.Name === answer.Name) {
+      document.getElementById('status').textContent = `🎉 Correct! You guessed it in ${currentGuesses} tries.`;
+      endGame();
+    } else if (currentGuesses >= maxGuesses) {
+      document.getElementById('status').textContent = `❌ Game over! The correct answer was: ${answer.Name}`;
+      endGame();
+    }
+  }
+
+  function endGame() {
+    document.getElementById('guessDropdown').disabled = true;
+    document.getElementById('playAgain').style.display = 'inline-block';
+  }
+</script>
+
+
+</body>
+</html>

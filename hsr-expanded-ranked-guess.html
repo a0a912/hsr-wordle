@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HSR Guess Value Analyzer (Expanded)</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background-color: #f4f4f4; }
+    input[type="file"] { margin-bottom: 15px; }
+    h2 { margin-top: 30px; }
+  </style>
+</head>
+<body>
+
+  <h1>Honkai: Star Rail – Ranked Character Guesses (Expanded)</h1>
+  <p>Select your HSR CSV file to analyze all characters and rank them by Guess Value (trait overlap).</p>
+  <input type="file" id="csvInput" accept=".csv">
+
+  <div id="tableContainer"></div>
+
+  <script>
+    document.getElementById('csvInput').addEventListener('change', function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          const data = results.data;
+          const traitColumns = ['Path', 'Type', 'Region', 'Trace1', 'Trace2', 'Echo of War', 'Rarity'];
+
+          // Count trait frequencies
+          const traitCounts = {};
+          traitColumns.forEach(col => {
+            traitCounts[col] = {};
+            data.forEach(row => {
+              const val = row[col]?.trim();
+              if (val) {
+                traitCounts[col][val] = (traitCounts[col][val] || 0) + 1;
+              }
+            });
+          });
+
+          // Score each character
+          const scored = data.map(row => {
+            let score = 0;
+            traitColumns.forEach(col => {
+              const val = row[col]?.trim();
+              if (val && traitCounts[col][val]) {
+                score += traitCounts[col][val];
+              }
+            });
+            return { ...row, TraitScore: score };
+          });
+
+          // Sort by trait score (desc)
+          scored.sort((a, b) => b.TraitScore - a.TraitScore);
+
+          // Create table
+          const tableContainer = document.getElementById('tableContainer');
+          const table = document.createElement('table');
+          const thead = table.createTHead();
+          const headerRow = thead.insertRow();
+          ['Rank', 'Name', 'Path', 'Type', 'Region', 'Trace1', 'Trace2', 'Echo of War', 'Rarity', 'Trait Score'].forEach(text => {
+            const th = document.createElement('th');
+            th.textContent = text;
+            headerRow.appendChild(th);
+          });
+
+          const tbody = table.createTBody();
+          scored.forEach((char, index) => {
+            const row = tbody.insertRow();
+            row.insertCell().textContent = index + 1;
+            row.insertCell().textContent = char.Name;
+            row.insertCell().textContent = char.Path;
+            row.insertCell().textContent = char.Type;
+            row.insertCell().textContent = char.Region;
+            row.insertCell().textContent = char.Trace1;
+            row.insertCell().textContent = char.Trace2;
+            row.insertCell().textContent = char['Echo of War'];
+            row.insertCell().textContent = char.Rarity;
+            row.insertCell().textContent = char.TraitScore;
+          });
+
+          tableContainer.innerHTML = '<h2>Ranked Character List by Guess Value</h2>';
+          tableContainer.appendChild(table);
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
